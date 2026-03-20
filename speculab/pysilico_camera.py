@@ -47,8 +47,7 @@ class PysilicoCamera(BaseProcessingObj):
                 self.triggered = True
         else:
             frame = self.camera.getFutureFrames(1).toNumpyArray()
-        
-        if self.roi:
+        if self.roi != (None, None):
             frame = frame[self.roi[0][1]:self.roi[1][1], self.roi[0][0]:self.roi[1][0]]
         self.outputs['out_pixels'].pixels[:] = frame
 

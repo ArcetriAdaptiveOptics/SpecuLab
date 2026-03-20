@@ -1,0 +1,41 @@
+---
+
+main:
+  class:             'SimulParams'
+  root_dir:          './calib/cascading'         # Root directory for calibration manager  
+  pixel_pupil:       120                    # Linear dimension of pupil phase array
+  pixel_pitch:       0.05                   # [m] Pitch of the pupil phase array
+  total_time:        -1                     # [s] Total simulation running time
+  time_step:         0.001                  # [s] Simulation time step
+  add_modules:       ['speculab']
+
+trigger:
+  class:             'WaveGenerator'
+  constant:           1
+
+
+detector:
+  class:             'PysilicoCamera'
+  host:              'localhost'    #  C-Blue pysilico server
+  port:              7120
+  #roi_topleft_xy:     [706, 682]
+  #roi_bottomright_xy: [2290, 2310]
+  inputs:
+    in_trigger: 'trigger.output'
+  outputs: ['out_pixels']
+
+pupil_calib:
+  class:             'DynamicPyrPupdataCalibrator'
+  dt:                0.010
+  inputs:
+    in_pixels:   'detector.out_pixels'
+
+calib_disp:
+  class:             'PixelsPupDisplay'
+  inputs:
+    in_pixels: 'detector.out_pixels'
+    in_pupdata: 'pupil_calib.out_pupdata'
+  title:   'Pixels Display'
+  figsize: [10, 10]
+
+
