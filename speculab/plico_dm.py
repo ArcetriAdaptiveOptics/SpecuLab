@@ -19,8 +19,9 @@ class PlicoDM(BaseProcessingObj):
     it will be inverted during setup().
     '''
     def __init__(self,
-                 host: str,
-                 port: int,
+                 host: str=None,
+                 port: int=None,
+                 name: str=None,
                  m2c= None,
                  ifunc: IFunc=None,
                  ifunc_inv: IFuncInv=None,
@@ -29,7 +30,14 @@ class PlicoDM(BaseProcessingObj):
                 ):
         super().__init__(target_device_idx=target_device_idx, precision=precision)
 
-        self.dm = plico_dm.deformableMirror(host, port)
+        if ((host is None or port is None) and (name is None):
+            raise ValueError('Either host and port are set, or name must be set')
+
+        if name is not None:
+            self.dm = plico_dm.get(name)
+        else:
+            self.dm = plico_dm.deformableMirror(host, port)
+
         self.m2c = m2c
         self.ifunc = ifunc
         self.ifunc_inv = ifunc_inv

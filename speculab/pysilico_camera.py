@@ -12,8 +12,9 @@ class PysilicoCamera(BaseProcessingObj):
     Interface to a Pysilico camera
     '''
     def __init__(self,
-                 host: str,
-                 port: int,
+                 host: str=None,
+                 port: int=None,
+                 name: str=None,
                  roi_topleft_xy: tuple=None,
                  roi_bottomright_xy: tuple=None,
                  target_device_idx=None,
@@ -21,7 +22,13 @@ class PysilicoCamera(BaseProcessingObj):
                 ):
         super().__init__(target_device_idx=target_device_idx, precision=precision)
 
-        self.camera = pysilico.camera(host, port)
+        if ((host is None or port is None) and (name is None):
+            raise ValueError('Either host and port are set, or name must be set')
+
+        if name is not None:
+            self.camera = pysilico.get(name)
+        else:
+            self.camera = pysilico.camera(host, port)
         self.inputs['in_trigger'] = InputValue(type=BaseValue, optional=True)
         self.has_trigger = False
         self.triggered = False
