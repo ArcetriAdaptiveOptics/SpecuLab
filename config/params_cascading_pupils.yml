@@ -9,33 +9,50 @@ main:
   time_step:         0.001                  # [s] Simulation time step
   add_modules:       ['speculab']
 
-trigger:
-  class:             'WaveGenerator'
-  constant:           1
-
-
 detector:
-  class:             'PysilicoCamera'
-  host:              'localhost'    #  C-Blue pysilico server
-  port:              7120
-  #roi_topleft_xy:     [706, 682]
-  #roi_bottomright_xy: [2290, 2310]
-  inputs:
-    in_trigger: 'trigger.output'
-  outputs: ['out_pixels']
+  class:     'PysilicoCamera'
+  name:      'CBlue_cascading'
+  outputs:   ['out_pixels']
 
-pupil_calib:
-  class:             'DynamicPyrPupdataCalibrator'
-  dt:                0.010
+filterwheel:
+  class:     'PlicoMotor'
+  name:      'filterwheel_cascading'
   inputs:
+    in_position: 'terminal.filter'
+
+pupil_calibrator:
+  class:           'DynamicPyrPupdataCalibrator'
+  dt:              0.010
+  output_tag:      'cblue_pupdata'
+  inputs:
+    in_pixels:     'detector.out_pixels'
+    in_thr1:       'terminal.thr1'
+    in_thr2:       'terminal.thr2'
+    in_save:       'terminal.pupils_save'
+    in_dt:         'terminal.pupils_dt'
+
+dark_calibrator:
+  class:        'DynamicDarkCalibrator'
+  nframes:      100
+  overwrite:    False
+  inputs:
+    in_trigger: 'terminal.dark_trigger'
+    in_nframes: 'terminal.dark_nframes'
+    in_load:    'terminal.dark_load'
+    in_save:    'terminal.dark_save'
+
+display:
+  class:         'PixelsPupDisplay'
+  inputs:
+    in_pupdata:  'pupil_calibrator.out_pupdata'
+    in_params:   'pupil_calibrator.out_params'
     in_pixels:   'detector.out_pixels'
-
-calib_disp:
-  class:             'PixelsPupDisplay'
-  inputs:
-    in_pixels: 'detector.out_pixels'
-    in_pupdata: 'pupil_calib.out_pupdata'
   title:   'Pixels Display'
   figsize: [10, 10]
 
+terminal:
+  class: 'TerminalInput'
+  output_list: ['thr1', 'thr2', 'filename', 'save', 'dt', 'filter']
+
+ 
 
