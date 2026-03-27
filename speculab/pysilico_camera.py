@@ -30,39 +30,41 @@ class PysilicoCamera(BaseProcessingObj):
         else:
             self.camera = pysilico.camera(host, port)
         self.inputs['in_trigger'] = InputValue(type=BaseValue, optional=True)
-        self.has_trigger = False
+        self.inputs['in_exposure_time_ms'] = InputValue(type=BaseValue, optional=True)
+
         self.triggered = False
         self.roi = roi_topleft_xy, roi_bottomright_xy
-        if roi_topleft_xy and roi_bottomright_xy:
-            self.outputs['out_pixels'] = Pixels(roi_bottomright_xy[1]-roi_topleft_xy[1], roi_bottomright_xy[0]-roi_topleft_xy[0],
-                                                target_device_idx=target_device_idx)
-        else:
-            frame = self.camera.getFutureFrames(1).toNumpyArray()
-            self.outputs['out_pixels'] = Pixels(frame.shape[1], frame.shape[0], target_device_idx=target_device_idx)
-        
+
+        # Get one frame to setup the output size
+        frame = self.camera.getFutureFrames(1).toNumpyArray()
+        frame = self.apply_roi(frame)
+        self.outputs['out_pixels'] = Pixels(frame.shape[1], frame.shape[0], target_device_idx=target_device_idx)
+    
+    def apply_roi(self, frame):
+        if self.roi != (None, None):
+            frame = frame[self.roi[0][1]:self.roi[1][1], self.roi[0][0]:self.roi[1][0]]
+        return frame
 
     def prepare_trigger(self, t):
         super().prepare_trigger(t)
-        self.triggered = False
+        trigger = self.local_inputs['in_trigger']
+        self.triggered = (trigger is not None and trigger.generation_time == self.current_time) or \
+                          trigger is None
+
+        try:
+            exposure_time_input = self.local_inputs['in_exposure_time_ms']
+            if exposure_time_input is not None and exposure_time_input.generation_time == self.current_time:
+                exptime_ms = float(exposure_time_input.value)
+                self.camera.setExposureTime(exptime_ms)
+        except Exception as e:
+            print(f'Exception: {e.__name__}: {e}')
 
     def trigger_code(self):
-        if self.has_trigger:
-            trigger = self.local_inputs['in_trigger'].value
-            trigger_time = self.local_inputs['in_trigger'].generation_time
-            if trigger and trigger_time == self.current_time:
-                frame = self.camera.getFutureFrames(1).toNumpyArray()
-                self.triggered = True
-        else:
+        if self.triggered:
             frame = self.camera.getFutureFrames(1).toNumpyArray()
-        if self.roi != (None, None):
-            frame = frame[self.roi[0][1]:self.roi[1][1], self.roi[0][0]:self.roi[1][0]]
-        self.outputs['out_pixels'].pixels[:] = frame
+            self.outputs['out_pixels'].pixels[:] = self.apply_roi(frame)
 
     def post_trigger(self):
         super().post_trigger()
-        if self.triggered or not self.has_trigger:
+        if self.triggered:
             self.outputs['out_pixels'].generation_time = self.current_time
-
-    def setup(self):
-        super().setup()
-        self.has_trigger = self.local_inputs['in_trigger'] is not None
