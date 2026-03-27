@@ -22,7 +22,7 @@ class PysilicoCamera(BaseProcessingObj):
                 ):
         super().__init__(target_device_idx=target_device_idx, precision=precision)
 
-        if ((host is None or port is None) and (name is None):
+        if (host is None or port is None) and (name is None):
             raise ValueError('Either host and port are set, or name must be set')
 
         if name is not None:

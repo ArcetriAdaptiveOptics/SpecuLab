@@ -15,20 +15,16 @@ class PlicoMotor(BaseProcessingObj):
     def __init__(self,
                  host: str=None,
                  port: int=None,
-                 name: str=None
-                 axis: int,
+                 axis: int=1,
                  target_device_idx=None,
                  precision=None
                 ):
         super().__init__(target_device_idx=target_device_idx, precision=precision)
 
-        if ((host is None or port is None) and (name is None):
+        if (host is None or port is None) and (name is None):
             raise ValueError('Either host and port are set, or name must be set')
 
-        if name is not None:
-            self.motor = plico_motor.get(name)
-        else:
-            self.motor = plico_motor.motor(host, port, axis)
+        self.motor = plico_motor.motor(host, port, axis)
 
         self.inputs['in_position'] = InputValue(type=BaseValue, optional=True)
         self.outputs['out_position'] = BaseValue(description='Motor position', target_device_idx=target_device_idx)

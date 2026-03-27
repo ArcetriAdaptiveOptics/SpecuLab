@@ -16,7 +16,8 @@ detector:
 
 filterwheel:
   class:     'PlicoMotor'
-  name:      'filterwheel_cascading'
+  host:      127.0.0.1
+  port:      7000
   inputs:
     in_position: 'terminal.filter'
 
@@ -25,7 +26,7 @@ pupil_calibrator:
   dt:              0.010
   output_tag:      'cblue_pupdata'
   inputs:
-    in_pixels:     'detector.out_pixels'
+    in_pixels:     'dark_calibrator.out_subtracted_pixels'
     in_thr1:       'terminal.thr1'
     in_thr2:       'terminal.thr2'
     in_save:       'terminal.pupils_save'
@@ -33,26 +34,31 @@ pupil_calibrator:
 
 dark_calibrator:
   class:        'DynamicDarkCalibrator'
-  nframes:      100
+  nframes:      10
   overwrite:    False
   inputs:
+    in_pixels:  'detector.out_pixels'
     in_trigger: 'terminal.dark_trigger'
     in_nframes: 'terminal.dark_nframes'
     in_load:    'terminal.dark_load'
     in_save:    'terminal.dark_save'
+    in_reset:   'terminal.dark_reset'
+  outputs: ['out_subtracted_pixels']
 
 display:
   class:         'PixelsPupDisplay'
   inputs:
     in_pupdata:  'pupil_calibrator.out_pupdata'
     in_params:   'pupil_calibrator.out_params'
-    in_pixels:   'detector.out_pixels'
+    in_pixels:   'dark_calibrator.out_subtracted_pixels'
   title:   'Pixels Display'
   figsize: [10, 10]
 
 terminal:
   class: 'TerminalInput'
-  output_list: ['thr1', 'thr2', 'filename', 'save', 'dt', 'filter']
+  output_list: ['thr1', 'thr2', 'pupils_save', 'pupils_dt', 
+                'dark_trigger', 'dark_nframes', 'dark_load', 'dark_save', 'dark_reset',
+                'filter']
 
  
 
