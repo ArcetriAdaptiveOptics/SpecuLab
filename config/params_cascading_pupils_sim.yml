@@ -1,0 +1,68 @@
+---
+
+main:
+  class:             'SimulParams'
+  root_dir:          './calib/cascading'         # Root directory for calibration manager  
+  pixel_pupil:       120                    # Linear dimension of pupil phase array
+  pixel_pitch:       0.05                   # [m] Pitch of the pupil phase array
+  total_time:        -1                     # [s] Total simulation running time
+  time_step:         0.001                  # [s] Simulation time step
+  add_modules:       ['speculab']
+
+detector:
+  class:     'CCD'
+  simul_params_ref: 'main'
+  dt: 0.001
+  size:  [1088,1088]
+  bandw:  300
+  photon_noise: True
+  outputs:   ['out_pixels']
+
+filterwheel:
+  class:     'PlicoMotor'
+  host:      127.0.0.1
+  port:      7000
+  inputs:
+    in_position: 'terminal.filter'
+
+pupil_calibrator:
+  class:           'DynamicPyrPupdataCalibrator'
+  dt:              0.010
+  output_tag:      'cblue_pupdata'
+  inputs:
+    in_pixels:     'dark_calibrator.out_subtracted_pixels'
+    in_thr1:       'terminal.thr1'
+    in_thr2:       'terminal.thr2'
+    in_save:       'terminal.pupils_save'
+    in_dt:         'terminal.pupils_dt'
+
+dark_calibrator:
+  class:        'DynamicDarkCalibrator'
+  nframes:      10
+  overwrite:    False
+  inputs:
+    in_pixels:  'detector.out_pixels'
+    in_trigger: 'terminal.dark_trigger'
+    in_nframes: 'terminal.dark_nframes'
+    in_load:    'terminal.dark_load'
+    in_save:    'terminal.dark_save'
+    in_reset:   'terminal.dark_reset'
+  outputs: ['out_subtracted_pixels']
+
+display:
+  class:         'PixelsPupDisplay'
+  inputs:
+    in_pupdata:  'pupil_calibrator.out_pupdata'
+    in_params:   'pupil_calibrator.out_params'
+    in_pixels:   'dark_calibrator.out_subtracted_pixels'
+  title:   'Pixels Display'
+  figsize: [10, 10]
+
+terminal:
+  class: 'TerminalInput'
+  output_list: ['thr1', 'thr2', 'pupils_save', 'pupils_dt', 
+                'dark_trigger', 'dark_nframes', 'dark_load', 'dark_save', 'dark_reset',
+                'filter']
+
+ 
+
