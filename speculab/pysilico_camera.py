@@ -2,6 +2,7 @@
 from specula.base_value import BaseValue
 from specula.base_processing_obj import BaseProcessingObj
 from specula.data_objects.pixels import Pixels
+from specula.scalar_values import FloatValue
 from specula.connections import InputValue
 
 import pysilico
@@ -30,7 +31,7 @@ class PysilicoCamera(BaseProcessingObj):
         else:
             self.camera = pysilico.camera(host, port)
         self.inputs['in_trigger'] = InputValue(type=BaseValue, optional=True)
-        self.inputs['in_exposure_time_ms'] = InputValue(type=BaseValue, optional=True)
+        self.inputs['in_exposure_time_ms'] = InputValue(type=FloatValue, optional=True)
 
         self.triggered = False
         self.roi = roi_topleft_xy, roi_bottomright_xy
@@ -55,9 +56,10 @@ class PysilicoCamera(BaseProcessingObj):
             exposure_time_input = self.local_inputs['in_exposure_time_ms']
             if exposure_time_input is not None and exposure_time_input.generation_time == self.current_time:
                 exptime_ms = float(exposure_time_input.value)
+                print(f'Setting exposure time to {exptime_ms} ms')
                 self.camera.setExposureTime(exptime_ms)
         except Exception as e:
-            print(f'Exception: {e.__name__}: {e}')
+            print(f'Exception: {e}')
 
     def trigger_code(self):
         if self.triggered:

@@ -1,5 +1,6 @@
 from specula.base_processing_obj import BaseProcessingObj
 from specula.base_value import BaseValue
+from specula.scalar_values import FloatValue
 from specula.connections import InputValue
 
 import plico_motor
@@ -26,7 +27,7 @@ class PlicoMotor(BaseProcessingObj):
 
         self.motor = plico_motor.motor(host, port, axis)
 
-        self.inputs['in_position'] = InputValue(type=BaseValue, optional=True)
+        self.inputs['in_position'] = InputValue(type=FloatValue, optional=True)
         self.outputs['out_position'] = BaseValue(description='Motor position', target_device_idx=target_device_idx)
 
     def trigger_code(self):
