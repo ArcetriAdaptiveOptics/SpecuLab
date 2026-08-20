@@ -9,10 +9,20 @@ main:
   time_step:         0.001                  # [s] Simulation time step
   add_modules:       ['speculab']
 
+
+trigger:
+  class:             'WaveGenerator'
+  constant:          [1.]
+  outputs: ['output']
+
+
 detector:
   class:     'PysilicoCamera'
-  name:      'CBlue_cascading'
+  name:      'C-BLUE ONE server'
   outputs:   ['out_pixels']
+  inputs:
+    in_trigger: 'trigger.output'
+    in_exposure_time_ms: 'terminal.exposure_time_ms'
 
 filterwheel:
   class:     'PlicoMotor'
@@ -29,6 +39,7 @@ pupil_calibrator:
     in_pixels:     'dark_calibrator.out_subtracted_pixels'
     in_thr1:       'terminal.thr1'
     in_thr2:       'terminal.thr2'
+    in_output_tag: 'terminal.output_tag'
     in_save:       'terminal.pupils_save'
     in_dt:         'terminal.pupils_dt'
 
@@ -56,9 +67,9 @@ display:
 
 terminal:
   class: 'TerminalInput'
-  output_list: ['thr1', 'thr2', 'pupils_save', 'pupils_dt', 
-                'dark_trigger', 'dark_nframes', 'dark_load', 'dark_save', 'dark_reset',
-                'filter']
+  output_list: ['thr1:float', 'thr2:float', 'output_tag:str', 'pupils_save:int', 'pupils_dt:float', 
+                'dark_trigger:int', 'dark_nframes:int', 'dark_load:str', 'dark_save:str', 'dark_reset:int',
+                'filter:float', 'exposure_time_ms:float']
 
  
 

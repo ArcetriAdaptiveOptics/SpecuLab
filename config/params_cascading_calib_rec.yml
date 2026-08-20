@@ -3,7 +3,7 @@ pushpull:
   class: 'PushPullGenerator'
   ncycles: 1
   nmodes:  754
-  amp:     0.2
+  amp:     0.0000002
   nsamples: 1
   outputs: ['output']
 
@@ -26,7 +26,7 @@ dm_override:
 im_calibrator:
   class: 'ImCalibrator'
   nmodes: 754
-  im_tag:     'cascading_im'
+  im_tag:     'intmat100hz'
   overwrite: True
   inputs:
     in_slopes: 'slopec.out_slopes'
@@ -37,7 +37,7 @@ im_calibrator:
 rec_calibrator:
   class: 'RecCalibrator'
   nmodes: 754
-  rec_tag:     'cascading_rec'
+  rec_tag:     'recmat100hz'
   overwrite: True
   inputs:
     in_intmat: 'im_calibrator.out_intmat'

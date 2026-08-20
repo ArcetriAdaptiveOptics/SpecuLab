@@ -18,7 +18,7 @@ main:
 
 seeing:
   class:             'WaveGenerator'
-  constant:          0.8                   # ["] seeing value
+  constant:          0.000001                   # ["] seeing value
   outputs: ['output']
 
 
@@ -96,32 +96,40 @@ alpao820dm:
 detector:
   class:             'PysilicoCamera'
   host:              'localhost'
-  port:               7101
-  roi_topleft_xy:     [706, 682]
-  roi_bottomright_xy: [2290, 2310]
+  port:               7110
+#  roi_topleft_xy:     [706, 682]
+#  roi_bottomright_xy: [2290, 2310]
   inputs:
     in_trigger: ['alpao820dm.out_trigger']
   outputs: ['out_pixels']
 
 
+dark_subtraction:
+  class:        'DynamicDarkCalibrator'
+  nframes:      10
+  overwrite:    False
+  dark_frame_tag: 'mydark100hz'
+  inputs:
+    in_pixels:  'detector.out_pixels'
+  outputs: ['out_subtracted_pixels']
+
 slopec:
-  class:             'ShSlopec'  
-  subapdata_object:  'cascading_subaps'       # tag of the pyramid WFS pupils
+  class:             'PyrSlopec'  
+  pupdata_object:  'pupils100hz'       # tag of the pyramid WFS pupils
   sn_object:         null
   inputs:
-    in_pixels:       'detector.out_pixels'
+    in_pixels:       'dark_subtraction.out_subtracted_pixels'
   outputs: ['out_slopes']
 
 rec:
   class:              'Modalrec'  
-  recmat_object:      'cascading_rec'         # reconstruction matrix tag
+  recmat_object:      'recmat100hz'         # reconstruction matrix tag
   inputs:
     in_slopes:        'slopec.out_slopes'
   outputs: ['out_modes']
 
 control:
   class:             'Integrator'
-  simul_params_ref:  'main'
   delay:             2                      # Total temporal delay in time steps
   int_gain:          [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5, # Integrator gain (for 'INT' control)
                       0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,
@@ -131,7 +139,7 @@ control:
                       0.5,0.5,0.5,0.5]  
   inputs:
       delta_comm: 'rec.out_modes'
-  ouputs: ['out_comm']
+  outputs: ['out_comm']
 
 dm:
   class:             'DM'
@@ -168,7 +176,7 @@ data_store:
 pixels_disp:
   class:             'PixelsDisplay'
   inputs:
-    pixels: 'detector.out_pixels'
+    pixels: 'dark_subtraction.out_subtracted_pixels'
   title:   'Pixels Display'
   figsize: [10, 10]
 
