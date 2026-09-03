@@ -23,6 +23,8 @@ class PlicoDM(BaseProcessingObj):
                  port: int=None,
                  name: str=None,
                  m2c= None,
+                 flat_cmd=None,
+                 zero_at_setup: bool=False,
                  ifunc: IFunc=None,
                  ifunc_inv: IFuncInv=None,
                  target_device_idx=None,
@@ -39,6 +41,8 @@ class PlicoDM(BaseProcessingObj):
             self.dm = plico_dm.deformableMirror(host, port)
 
         self.m2c = m2c
+        self.flat_cmd = flat_cmd
+        self.zero_at_setup = zero_at_setup
         self.ifunc = ifunc
         self.ifunc_inv = ifunc_inv
         self.inputs['in_commands'] = InputValue(type=BaseValue, optional=True)
@@ -51,18 +55,31 @@ class PlicoDM(BaseProcessingObj):
             commands = in_commands.value
             if self.m2c is not None:
                 commands = self.m2c @ commands
+            if self.flat_cmd is not None:
+                commands = self.flat_cmd + commands
             self.dm.set_shape(cpuArray(commands))
         else:
             ef = self.local_inputs['in_ef']
-            wf = ef.phaseInNm[self.ifunc_inv.idx_inf_func].flat
+            wf = self.to_xp(ef.phaseInNm[self.ifunc_inv.idx_inf_func]).ravel()
             commands = wf @ self.ifunc_inv.ifunc_inv
-            self.dm.set_shape(commands)
+            self.dm.set_shape(cpuArray(commands))
 
     def post_trigger(self):
         self.outputs['out_trigger'].value = 1
         self.outputs['out_trigger'].generation_time = self.current_time
 
     def setup(self):
+        if self.m2c is not None:
+            matrix = getattr(self.m2c, 'm2c', self.m2c)
+            self.m2c = self.to_xp(matrix).astype(self.dtype, copy=False)
+
+        if self.flat_cmd is not None:
+            self.flat_cmd = self.to_xp(self.flat_cmd).astype(self.dtype, copy=False).ravel()
+            self.dm.set_shape(cpuArray(self.flat_cmd))
+        elif self.zero_at_setup:
+            n_acts = self.m2c.shape[0] if self.m2c is not None else 820
+            self.dm.set_shape(cpuArray(self.xp.zeros(n_acts, dtype=self.dtype)))
+
         cmd = self.inputs['in_commands'].get(self.target_device_idx)
         ef = self.inputs['in_ef'].get(self.target_device_idx)
         if cmd and ef:
